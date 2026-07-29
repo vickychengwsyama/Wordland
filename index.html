@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wordland Spelling Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <!-- Floating sparkles background -->
+    <div class="bg-stars" id="bgStars" aria-hidden="true"></div>
+
+    <!-- TOP HUD -->
+    <header class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <button class="btn btn-ghost" id="btnHome" title="Quest Map">🗺️ Map</button>
+        <div class="player-chip">
+          <span class="avatar" id="hudAvatar">🧙</span>
+          <span id="hudName">Hero</span>
+        </div>
+      </div>
+      <div class="hud-center">
+        <div class="stat" title="Building Blocks">
+          <span class="stat-icon">🧱</span>
+          <span id="statBlocks">0</span>
+        </div>
+        <div class="stat" title="Pets">
+          <span class="stat-icon">🐾</span>
+          <span id="statPets">0</span>
+        </div>
+        <div class="stat" title="Badges">
+          <span class="stat-icon">🏅</span>
+          <span id="statBadges">0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button class="btn btn-ghost" id="btnJournal" title="Journal">📔 Journal</button>
+        <button class="btn btn-ghost" id="btnBuild" title="Build">🏰 Build</button>
+        <button class="btn btn-ghost" id="btnParent" title="Parent Dashboard">👨‍👩‍👧 Parent</button>
+      </div>
+    </header>
+
+    <!-- SCREENS -->
+    <main id="screens">
+
+      <!-- TITLE / START -->
+      <section class="screen active" id="screenTitle">
+        <div class="title-hero">
+          <div class="logo-glow">
+            <h1 class="game-title">Wordland</h1>
+            <p class="game-subtitle">Spelling Adventure</p>
+          </div>
+          <p class="tagline">Spell words. Defeat Mischief Mobs. Restore the kingdom!</p>
+          <div class="name-entry">
+            <label for="playerName">Hero's name</label>
+            <input type="text" id="playerName" maxlength="16" placeholder="Type your name…" autocomplete="off" />
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-primary btn-lg" id="btnStart">✨ Begin Adventure</button>
+            <button class="btn btn-secondary" id="btnContinue" hidden>Continue Journey</button>
+          </div>
+          <p class="hint-tiny">Tip: use headphones for the magical voice guide</p>
+        </div>
+      </section>
+
+      <!-- ADVENTURE HOOK NARRATION -->
+      <section class="screen" id="screenIntro">
+        <div class="narration-card">
+          <div class="narration-visual" id="introVisual">🌟</div>
+          <div class="music-note">🎵 Cheerful music plays…</div>
+          <p class="narration-text" id="introText"></p>
+          <div class="narration-actions">
+            <button class="btn btn-secondary" id="btnIntroSpeak">🔊 Hear Story</button>
+            <button class="btn btn-primary" id="btnIntroNext" disabled>Let's Go! →</button>
+          </div>
+          <div class="narration-progress"><div class="bar" id="introBar"></div></div>
+        </div>
+      </section>
+
+      <!-- QUEST MAP -->
+      <section class="screen" id="screenMap">
+        <div class="map-header">
+          <h2>🗺️ Quest Map of Wordland</h2>
+          <p>Choose a path. Spell treasures free. Unlock the next realm!</p>
+        </div>
+        <div class="quest-map" id="questMap"></div>
+        <div class="map-footer">
+          <p class="progress-label">Kingdom Progress</p>
+          <div class="progress-track">
+            <div class="progress-fill" id="kingdomProgress"></div>
+          </div>
+          <span class="progress-pct" id="kingdomPct">0%</span>
+        </div>
+        <button class="btn btn-secondary" id="btnSessionEnd" style="margin-top:18px">🌙 End Session</button>
+      </section>
+
+      <!-- LEVEL INTRO -->
+      <section class="screen" id="screenLevelIntro">
+        <div class="level-intro-card" id="levelIntroCard">
+          <div class="level-emoji" id="levelEmoji">🌲</div>
+          <h2 id="levelTitle">Whispering Forest</h2>
+          <p id="levelDesc"></p>
+          <div class="level-meta">
+            <span class="pill" id="levelWordTypes">Nouns · Verbs · Adjectives</span>
+            <span class="pill" id="levelDifficulty">★ Easy</span>
+          </div>
+          <button class="btn btn-primary btn-lg" id="btnStartLevel">Start Quest!</button>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY CHALLENGE -->
+      <section class="screen" id="screenPlay">
+        <div class="play-layout">
+          <div class="play-top">
+            <div class="challenge-badge" id="challengeType">Picture Prompt</div>
+            <div class="timer-wrap" id="timerWrap" hidden>
+              <span class="timer-icon">⏱️</span>
+              <span id="timerVal">30</span>s
+            </div>
+            <div class="hearts" id="hearts" title="Tries left">❤️❤️❤️</div>
+          </div>
+
+          <div class="challenge-area">
+            <div class="prompt-box" id="promptBox">
+              <div class="prompt-emoji" id="promptEmoji">🍎</div>
+              <p class="prompt-hint" id="promptHint">Spell the word for this picture!</p>
+              <p class="prompt-clue" id="promptClue"></p>
+            </div>
+
+            <div class="word-slots" id="wordSlots" role="list" aria-label="Letter slots"></div>
+
+            <div class="play-controls">
+              <button class="btn btn-speak" id="btnPronounce" title="Hear the word">🔊 Hear Word</button>
+              <button class="btn btn-secondary" id="btnHint">💡 Hint</button>
+              <button class="btn btn-ghost" id="btnClear">Clear</button>
+              <button class="btn btn-primary" id="btnCheck">Check Spelling ✓</button>
+            </div>
+
+            <div class="letter-tray" id="letterTray" role="list" aria-label="Letter blocks"></div>
+          </div>
+
+          <div class="play-status" id="playStatus"></div>
+          <div class="level-progress-dots" id="levelDots"></div>
+        </div>
+      </section>
+
+      <!-- CHALLENGE SUCCESS / REWARD -->
+      <section class="screen" id="screenReward">
+        <div class="reward-card">
+          <div class="reward-burst">🎉</div>
+          <h2 id="rewardTitle">Wonderful!</h2>
+          <p id="rewardWord" class="reward-word"></p>
+          <div class="reward-items" id="rewardItems"></div>
+          <p class="reward-flavor" id="rewardFlavor"></p>
+          <button class="btn btn-primary btn-lg" id="btnNextChallenge">Next Challenge →</button>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE -->
+      <section class="screen" id="screenLevelComplete">
+        <div class="complete-card">
+          <div class="complete-emoji" id="completeEmoji">🏆</div>
+          <h2 id="completeTitle">Path Unlocked!</h2>
+          <p id="completeMsg"></p>
+          <div class="reward-items" id="levelRewards"></div>
+          <div class="complete-actions">
+            <button class="btn btn-secondary" id="btnReplayLevel">🔄 Replay with New Words</button>
+            <button class="btn btn-primary" id="btnBackToMap">🗺️ Quest Map</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUILDING CUSTOMIZATION -->
+      <section class="screen" id="screenBuild">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>🏰 Build Your Wordland</h2>
+            <button class="btn btn-ghost" data-back="map">← Back</button>
+          </div>
+          <p class="panel-sub">Spend blocks to build houses, castles & farms. Decorate with adjective magic!</p>
+          <div class="build-layout">
+            <div class="build-canvas" id="buildCanvas">
+              <div class="build-sky"></div>
+              <div class="build-ground"></div>
+              <div class="placed-items" id="placedItems"></div>
+            </div>
+            <div class="build-shop">
+              <div class="shop-balance">🧱 <strong id="shopBlocks">0</strong> blocks</div>
+              <h3>Buildings</h3>
+              <div class="shop-grid" id="shopBuildings"></div>
+              <h3>Decorations <span class="tiny">(adjective unlocks)</span></h3>
+              <div class="shop-grid" id="shopDecor"></div>
+              <h3>Colors</h3>
+              <div class="color-row" id="colorRow"></div>
+              <h3>Your Pets</h3>
+              <div class="pet-row" id="petRow"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAYER JOURNAL -->
+      <section class="screen" id="screenJournal">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>📔 Hero's Journal</h2>
+            <button class="btn btn-ghost" data-back="map">← Back</button>
+          </div>
+          <div class="journal-tabs">
+            <button class="tab active" data-tab="words">Words</button>
+            <button class="tab" data-tab="badges">Badges</button>
+            <button class="tab" data-tab="inventory">Inventory</button>
+            <button class="tab" data-tab="history">History</button>
+          </div>
+          <div class="journal-body">
+            <div class="tab-pane active" id="tabWords">
+              <div class="mastery-bar-wrap">
+                <span>Word Mastery</span>
+                <div class="progress-track"><div class="progress-fill" id="masteryFill"></div></div>
+                <span id="masteryText">0 / 0</span>
+              </div>
+              <div class="word-list" id="wordList"></div>
+            </div>
+            <div class="tab-pane" id="tabBadges">
+              <div class="badge-grid" id="badgeGrid"></div>
+            </div>
+            <div class="tab-pane" id="tabInventory">
+              <div class="inv-grid" id="invGrid"></div>
+            </div>
+            <div class="tab-pane" id="tabHistory">
+              <div class="history-list" id="historyList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARENT DASHBOARD -->
+      <section class="screen" id="screenParent">
+        <div class="panel panel-parent">
+          <div class="panel-head">
+            <h2>👨‍👩‍👧 Parent Dashboard</h2>
+            <button class="btn btn-ghost" data-back="map">← Back</button>
+          </div>
+          <p class="panel-sub">Track learning progress, pronunciation practice, and get gentle recommendations.</p>
+          <div class="dash-grid">
+            <div class="dash-card">
+              <h3>Overview</h3>
+              <ul class="dash-stats" id="dashOverview"></ul>
+            </div>
+            <div class="dash-card">
+              <h3>Word Mastery</h3>
+              <div class="mastery-chart" id="masteryChart"></div>
+            </div>
+            <div class="dash-card">
+              <h3>Level Progress</h3>
+              <div id="dashLevels"></div>
+            </div>
+            <div class="dash-card">
+              <h3>Improvement</h3>
+              <canvas id="improveChart" width="320" height="140"></canvas>
+              <p class="tiny muted" id="improveNote"></p>
+            </div>
+            <div class="dash-card wide">
+              <h3>Recommendations</h3>
+              <ul class="recs" id="dashRecs"></ul>
+            </div>
+          </div>
+          <div class="parent-actions">
+            <button class="btn btn-secondary" id="btnResetProgress">Reset Progress</button>
+            <button class="btn btn-ghost" id="btnExportData">Export JSON</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SESSION END -->
+      <section class="screen" id="screenSessionEnd">
+        <div class="narration-card end-card">
+          <div class="narration-visual">🌙</div>
+          <h2>Adventure Rest for Now</h2>
+          <p class="narration-text" id="endText"></p>
+          <div class="session-summary" id="sessionSummary"></div>
+          <div class="narration-actions">
+            <button class="btn btn-secondary" id="btnEndSpeak">🔊 Hear Goodbye</button>
+            <button class="btn btn-primary" id="btnPlayAgain">🔄 Play Again</button>
+            <button class="btn btn-ghost" id="btnEndHome">🏠 Title</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast" hidden></div>
+
+    <!-- MODAL overlay -->
+    <div class="modal" id="modal" hidden>
+      <div class="modal-card" id="modalCard"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
