@@ -147,7 +147,7 @@ const Speech = {
     return this._utter(text, { rate, pitch, onend, token });
   },
 
-  /** Spell letter-by-letter with pauses, then say the whole word */
+  /** Spell letters in one fast stream, then say the whole word */
   pronounceWord(word, onend) {
     if (!word) {
       if (onend) onend();
@@ -155,35 +155,29 @@ const Speech = {
     }
     this.stop();
     const token = this._speakingToken;
-    const letters = word.split("");
-    let i = 0;
+    // One utterance avoids per-letter synth start cost; spaces keep letters distinct
+    const spelled = word
+      .split("")
+      .map((l) => l.toUpperCase())
+      .join(" ");
 
-    const next = () => {
-      if (token !== this._speakingToken) return;
-      if (i < letters.length) {
-        const letter = letters[i].toUpperCase();
-        i++;
-        // Faster letters + short gap so kids still hear each one
-        this._utter(letter, {
-          rate: 1.15,
-          pitch: 1.06,
+    this._utter(spelled, {
+      rate: 1.2,
+      pitch: 1.06,
+      token,
+      onend: () => {
+        if (token !== this._speakingToken) return;
+        this._utter(`That spells ${word}!`, {
+          rate: 1.3,
+          pitch: 1.04,
           token,
-          onend: () => setTimeout(next, 100),
+          onend: () => {
+            if (token !== this._speakingToken) return;
+            if (onend) onend();
+          },
         });
-        return;
-      }
-      this._utter(`That spells ${word}!`, {
-        rate: 1.05,
-        pitch: 1.04,
-        token,
-        onend: () => {
-          if (token !== this._speakingToken) return;
-          if (onend) onend();
-        },
-      });
-    };
-
-    next();
+      },
+    });
     return this.supported;
   },
 

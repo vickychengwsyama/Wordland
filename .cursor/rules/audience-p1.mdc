@@ -1,0 +1,20 @@
+---
+description: Wordland audience — 6-year-old boy preparing for Primary 1
+alwaysApply: true
+---
+
+# Audience: Primary 1 prep (age 6)
+
+This game is for a **six-year-old boy** preparing for **Primary 1** school learning (Hong Kong context unless the user says otherwise).
+
+## Design implications
+
+- Keep words short and high-frequency where possible (CVC / early sight words / numbers one–ten / simple verbs and adjectives).
+- Prefer gentle pacing, clear audio, and short sessions; avoid frustration loops.
+- Challenges should feel playful, not exam-like; hints and Hear Word should stay easy to use.
+- New content should support school readiness (letters, spelling, counting words, basic vocabulary) over advanced vocabulary.
+- UI copy and narration should stay warm, encouraging, and age-appropriate.
+
+## When changing the game
+
+Default to age-6 / P1-appropriate choices unless the user asks for harder content.
