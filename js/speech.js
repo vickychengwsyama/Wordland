@@ -1,11 +1,12 @@
 /**
  * Pronounce function — Web Speech API
- * Friendly villager voice for narration & word pronunciation
+ * Friendlier voice pick + paced letter spelling for kids
  */
 
 const Speech = {
   supported: false,
   preferredVoice: null,
+  _speakingToken: 0,
 
   init() {
     const synth =
@@ -20,18 +21,14 @@ const Speech = {
     const pick = () => {
       try {
         const voices = synth.getVoices() || [];
-        // Prefer cheerful English voices
-        this.preferredVoice =
-          voices.find((v) => /Google US English|Samantha|Karen|Moira|Female/i.test(v.name)) ||
-          voices.find((v) => v.lang && v.lang.startsWith("en") && /female|woman|girl/i.test(v.name)) ||
-          voices.find((v) => v.lang && v.lang.startsWith("en")) ||
-          voices[0] ||
-          null;
+        if (!voices.length) return;
+        this.preferredVoice = this._pickBestVoice(voices);
       } catch {
         this.preferredVoice = null;
       }
     };
     pick();
+    // Voices often load asynchronously (Chrome / Edge)
     try {
       if (synth.onvoiceschanged !== undefined) {
         synth.onvoiceschanged = pick;
@@ -39,6 +36,48 @@ const Speech = {
     } catch {
       /* ignore */
     }
+    // Retry a few times in case voices arrive late
+    let tries = 0;
+    const retry = setInterval(() => {
+      tries++;
+      pick();
+      if (this.preferredVoice || tries >= 8) clearInterval(retry);
+    }, 250);
+  },
+
+  /**
+   * Prefer natural / neural English voices; avoid compact/desktop robots when possible.
+   */
+  _pickBestVoice(voices) {
+    const scored = voices
+      .map((v) => ({ v, score: this._scoreVoice(v) }))
+      .filter((x) => x.score > -50)
+      .sort((a, b) => b.score - a.score);
+    return scored[0]?.v || voices.find((v) => (v.lang || "").startsWith("en")) || voices[0] || null;
+  },
+
+  _scoreVoice(v) {
+    const name = v.name || "";
+    const lang = (v.lang || "").toLowerCase().replace("_", "-");
+    if (!lang.startsWith("en")) return -100;
+
+    let score = 10;
+    if (lang === "en-us") score += 8;
+    else if (lang === "en-gb" || lang === "en-au") score += 5;
+
+    // High-quality modern voices
+    if (/neural|natural|online \(natural\)|premium|enhanced|wavenet|studio/i.test(name)) score += 55;
+    if (/google us english/i.test(name)) score += 45;
+    if (/google uk english female/i.test(name)) score += 42;
+    if (/microsoft (aria|jenny|guy|sonia|sara|ryan|jane)/i.test(name)) score += 48;
+    if (/samantha|karen|moira|victoria|zira|fiona|tessa/i.test(name)) score += 35;
+    if (/female|woman|girl/i.test(name)) score += 8;
+
+    // Lower-quality local compact voices
+    if (/desktop|compact|espeak|microsoft david|microsoft mark/i.test(name)) score -= 25;
+    if (/male|man|boy|david|mark|daniel/i.test(name) && !/female/i.test(name)) score -= 3;
+
+    return score;
   },
 
   _synth() {
@@ -47,11 +86,19 @@ const Speech = {
     return null;
   },
 
+  _utteranceClass() {
+    if (typeof SpeechSynthesisUtterance !== "undefined") return SpeechSynthesisUtterance;
+    if (typeof window !== "undefined") return window.SpeechSynthesisUtterance;
+    return null;
+  },
+
   stop() {
+    this._speakingToken++;
     const synth = this._synth();
     if (this.supported && synth) {
       try {
-        synth.cancel();
+        if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+        else synth.cancel();
       } catch {
         /* ignore */
       }
@@ -59,26 +106,30 @@ const Speech = {
   },
 
   /**
-   * Speak text with optional rate/pitch for kid-friendly tone
+   * Queue one utterance without cancelling the queue (for paced spelling).
    */
-  speak(text, { rate = 0.95, pitch = 1.15, onend } = {}) {
+  _utter(text, { rate = 0.95, pitch = 1.05, onend, token } = {}) {
     const synth = this._synth();
-    if (!this.supported || !synth) {
+    const Utterance = this._utteranceClass();
+    if (!this.supported || !synth || !Utterance) {
       if (onend) onend();
       return false;
     }
-    this.stop();
     try {
-      const Utterance =
-        typeof SpeechSynthesisUtterance !== "undefined"
-          ? SpeechSynthesisUtterance
-          : window.SpeechSynthesisUtterance;
       const u = new Utterance(text);
+      u.lang = this.preferredVoice?.lang || "en-US";
       u.rate = rate;
       u.pitch = pitch;
       u.volume = 1;
       if (this.preferredVoice) u.voice = this.preferredVoice;
-      if (onend) u.onend = onend;
+      u.onend = () => {
+        if (token != null && token !== this._speakingToken) return;
+        if (onend) onend();
+      };
+      u.onerror = () => {
+        if (token != null && token !== this._speakingToken) return;
+        if (onend) onend();
+      };
       synth.speak(u);
       return true;
     } catch {
@@ -87,11 +138,53 @@ const Speech = {
     }
   },
 
-  /** Spell letter-by-letter then say whole word */
+  /**
+   * Speak text with optional rate/pitch for kid-friendly tone
+   */
+  speak(text, { rate = 0.95, pitch = 1.05, onend } = {}) {
+    this.stop();
+    const token = this._speakingToken;
+    return this._utter(text, { rate, pitch, onend, token });
+  },
+
+  /** Spell letter-by-letter with pauses, then say the whole word */
   pronounceWord(word, onend) {
-    const letters = word.split("").join("… ");
-    const script = `${letters}. That spells ${word}!`;
-    return this.speak(script, { rate: 0.85, pitch: 1.2, onend });
+    if (!word) {
+      if (onend) onend();
+      return false;
+    }
+    this.stop();
+    const token = this._speakingToken;
+    const letters = word.split("");
+    let i = 0;
+
+    const next = () => {
+      if (token !== this._speakingToken) return;
+      if (i < letters.length) {
+        const letter = letters[i].toUpperCase();
+        i++;
+        // Faster letters + short gap so kids still hear each one
+        this._utter(letter, {
+          rate: 1.15,
+          pitch: 1.06,
+          token,
+          onend: () => setTimeout(next, 100),
+        });
+        return;
+      }
+      this._utter(`That spells ${word}!`, {
+        rate: 1.05,
+        pitch: 1.04,
+        token,
+        onend: () => {
+          if (token !== this._speakingToken) return;
+          if (onend) onend();
+        },
+      });
+    };
+
+    next();
+    return this.supported;
   },
 
   /** Narration passages sequentially */
@@ -100,20 +193,23 @@ const Speech = {
       if (onComplete) onComplete();
       return;
     }
+    this.stop();
+    const token = this._speakingToken;
     let i = 0;
     const next = () => {
+      if (token !== this._speakingToken) return;
       if (i >= lines.length) {
         if (onComplete) onComplete();
         return;
       }
       if (onProgress) onProgress(i, lines.length);
-      this.speak(lines[i], {
-        rate: 0.92,
-        pitch: 1.1,
-        onend: () => {
-          i++;
-          setTimeout(next, 280);
-        },
+      const line = lines[i];
+      i++;
+      this._utter(line, {
+        rate: 0.93,
+        pitch: 1.04,
+        token,
+        onend: () => setTimeout(next, 320),
       });
     };
     next();

@@ -274,8 +274,10 @@
     if (!currentLevel) return;
     if (replay) earnBadge("replay_hero");
 
-    // Shuffle words for replayability
-    challengeQueue = shuffle(currentLevel.words).map((w) => ({ ...w }));
+    // Draw a fresh random set from the level pool (replay feels new)
+    const pool = shuffle(currentLevel.words);
+    const count = Math.min(currentLevel.wordsPerPlay || 6, pool.length);
+    challengeQueue = pool.slice(0, count).map((w) => ({ ...w }));
     challengeIndex = 0;
     levelMistakes = 0;
     hearts = 3;
